@@ -1,3 +1,9 @@
+moge-zitie (1.1.1) unstable; urgency=medium
+
+  * 修正 deb 维护者信息为 Keeptg <lifei15@outlook.com>。
+
+ -- Keeptg <lifei15@outlook.com>  Thu, 03 Dec 2026 10:40:00 +0800
+
 moge-zitie (1.1.0) unstable; urgency=medium
 
   * 首次打包发布。
@@ -6,4 +12,4 @@ moge-zitie (1.1.0) unstable; urgency=medium
   * 整篇描红、描红+临写、整篇临写；临写格可显示浅色参照字。
   * A4 矢量打印 / PDF、PNG 长图导出、方案保存与导入。
 
- -- Moge Zitie Packagers <moge-zitie@example.com>  Thu, 03 Dec 2026 10:00:00 +0800
+ -- Keeptg <lifei15@outlook.com>  Thu, 03 Dec 2026 10:00:00 +0800

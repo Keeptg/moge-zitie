@@ -39,10 +39,10 @@
 从 [Releases](https://github.com/Keeptg/moge-zitie/releases/latest) 下载最新的 `moge-zitie_<版本>_all.deb`，然后：
 
 ```bash
-sudo apt install ./moge-zitie_1.1.0_all.deb
+sudo apt install ./moge-zitie_1.1.1_all.deb
 ```
 
-如果已经克隆了源码，也可以直接安装本地构建的包：`sudo apt install ./dist/moge-zitie_1.1.0_all.deb`。
+如果已经克隆了源码，也可以直接安装本地构建的包：`sudo apt install ./dist/moge-zitie_1.1.1_all.deb`。
 
 安装后在应用菜单打开「墨格字帖」，或在终端运行：
 

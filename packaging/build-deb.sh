@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PKG="moge-zitie"
 ARCH="all"
 VERSION="$(node -e "process.stdout.write(require(process.argv[1]).version)" "$ROOT/package.json")"
-MAINTAINER="Moge Zitie Packagers <moge-zitie@example.com>"
+MAINTAINER="Keeptg <lifei15@outlook.com>"
 
 DIST="$ROOT/dist"
 STAGE="$(mktemp -d /tmp/moge-zitie-build.XXXXXXXX)"
