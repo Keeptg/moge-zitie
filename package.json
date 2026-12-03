@@ -1,0 +1,15 @@
+{
+  "name": "moge-zitie",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "墨格字帖 - 调用本地字体库的字帖生成器",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs --open",
+    "build:deb": "bash packaging/build-deb.sh"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

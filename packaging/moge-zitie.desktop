@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Moge Zitie
+Name[zh_CN]=墨格字帖
+GenericName=Copybook Generator
+GenericName[zh_CN]=字帖生成器
+Comment=Generate A4 copybooks with fonts installed on your computer
+Comment[zh_CN]=调用本机字体库生成 A4 字帖，支持回字格、米字格、田字格、横线
+Exec=moge-zitie
+Icon=moge-zitie
+Terminal=false
+Categories=Education;
+Keywords=copybook;calligraphy;chinese;handwriting;字帖;书法;练字;
+StartupNotify=true

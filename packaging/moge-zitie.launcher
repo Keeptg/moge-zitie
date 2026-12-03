@@ -1,0 +1,38 @@
+#!/bin/sh
+# 墨格字帖启动器：由 .deb 安装到 /usr/bin/moge-zitie
+set -e
+
+NODE_BIN=""
+if [ -n "${MOGE_NODE:-}" ] && [ -x "${MOGE_NODE}" ]; then
+  NODE_BIN="${MOGE_NODE}"
+fi
+if [ -z "$NODE_BIN" ]; then
+  NODE_BIN="$(command -v node 2>/dev/null || true)"
+fi
+if [ -z "$NODE_BIN" ]; then
+  for cand in /usr/bin/node /usr/local/bin/node; do
+    if [ -x "$cand" ]; then NODE_BIN="$cand"; break; fi
+  done
+fi
+if [ -z "$NODE_BIN" ]; then
+  for cand in "$HOME"/.nvm/versions/node/*/bin/node; do
+    if [ -x "$cand" ]; then NODE_BIN="$cand"; fi
+  done
+fi
+if [ -z "$NODE_BIN" ]; then
+  echo "墨格字帖需要 Node.js 18 或更高版本，请先安装：sudo apt install nodejs" >&2
+  exit 1
+fi
+
+NODE_MAJOR="$("$NODE_BIN" -p "process.versions.node.split('.')[0]" 2>/dev/null || echo 0)"
+if [ "$NODE_MAJOR" -lt 18 ] 2>/dev/null; then
+  echo "当前 Node.js 版本为 $("$NODE_BIN" -v)，需要 18 或更高版本。" >&2
+  echo "可安装新版 Node.js 后用 MOGE_NODE=/path/to/node moge-zitie 指定。" >&2
+  exit 1
+fi
+
+DATA_DIR="${MOGE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/moge-zitie}"
+mkdir -p "$DATA_DIR"
+export MOGE_DATA_DIR="$DATA_DIR"
+
+exec "$NODE_BIN" /opt/moge-zitie/server.mjs --open "$@"

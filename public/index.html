@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>墨格字帖 · 本地字体字帖生成器</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">永</span>
+      <div class="brand-text">
+        <h1>墨格字帖</h1>
+        <p>本地字体 · 描红临写 · A4 打印</p>
+      </div>
+    </div>
+    <div class="topbar-mid">
+      <span id="docMeta">准备中…</span>
+      <span class="sep">/</span>
+      <span id="fontMeta">字体库加载中</span>
+    </div>
+    <div class="top-actions">
+      <div class="zoom">
+        <button id="zoomOut" class="icon-btn" title="缩小">−</button>
+        <span id="zoomVal">100%</span>
+        <button id="zoomIn" class="icon-btn" title="放大">+</button>
+        <button id="zoomFit" class="btn tiny">适应</button>
+      </div>
+      <button id="btnPng" class="btn">导出图片</button>
+      <button id="btnPrint" class="btn primary">打印 / PDF</button>
+      <button id="btnHelp" class="icon-btn" title="使用说明">?</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="panel fonts-pane">
+      <div class="pane-head">
+        <h2>字体库</h2>
+        <span id="fontStat" class="pill">…</span>
+      </div>
+      <div class="font-search">
+        <input id="fontSearch" type="search" placeholder="搜索字体名称，如 楷、宋、行楷">
+        <button id="btnRescan" class="icon-btn" title="重新扫描字体">↻</button>
+      </div>
+      <div class="chips" id="fontFilter">
+        <button type="button" data-filter="cjk" class="chip active">中文 <b id="countCjk">0</b></button>
+        <button type="button" data-filter="all" class="chip">全部 <b id="countAll">0</b></button>
+        <button type="button" data-filter="fav" class="chip">收藏 <b id="countFav">0</b></button>
+      </div>
+      <div id="currentFont" class="current-font"></div>
+      <div id="fontList" class="font-list"></div>
+      <div class="pane-foot">
+        <div class="row-btns">
+          <label class="btn small">上传字体<input id="fontFile" type="file" accept=".ttf,.otf,.ttc,.otc" multiple hidden></label>
+          <button id="btnAddDir" class="btn small">添加字体目录</button>
+        </div>
+        <div id="dirsBox" class="dirs"></div>
+        <p class="hint" id="fontHint">自动读取系统已安装字体；也可以上传字体文件，或添加存放字体的文件夹。</p>
+      </div>
+    </aside>
+
+    <section class="preview" id="preview">
+      <div class="preview-head">
+        <span id="pagesMeta">共 1 页</span>
+        <span id="cellMeta"></span>
+        <span id="warnBox" class="warn"></span>
+      </div>
+      <div class="pages-wrap" id="pagesWrap">
+        <div id="pages" class="pages"></div>
+      </div>
+    </section>
+
+    <aside class="panel inspector">
+      <div class="pane-head">
+        <h2>样式设置</h2>
+        <button id="btnReset" class="link-btn">恢复默认</button>
+      </div>
+      <div class="pane-body">
+        <section class="group">
+          <h3>练习内容</h3>
+          <textarea id="text" rows="4" placeholder="输入要练习的汉字、词语、诗词或课文…"></textarea>
+          <div class="field-line">
+            <span id="charCount" class="hint">0 字</span>
+            <span class="hint">换行会另起一行</span>
+          </div>
+          <label class="field"><span>练习方式</span>
+            <select id="mode">
+              <option value="trace">整篇描红</option>
+              <option value="mixed">描红 + 临写</option>
+              <option value="copy">整篇临写</option>
+            </select>
+          </label>
+          <div class="field" id="repeatRow">
+            <span>每字重复 <b id="repeatVal">4</b> 格</span>
+            <input id="repeat" type="range" min="1" max="12" step="1">
+          </div>
+          <div class="field" id="traceCountRow">
+            <span>其中描红 <b id="traceCountVal">2</b> 格</span>
+            <input id="traceCount" type="range" min="1" max="12" step="1">
+          </div>
+          <label class="field"><span>描红样式</span>
+            <select id="traceStyle">
+              <option value="solid">实心红字</option>
+              <option value="hollow">空心描红</option>
+              <option value="soft">淡红描摹</option>
+            </select>
+          </label>
+          <label class="check" title="整篇临写或描红+临写时，在空白练习格中显示小字参照；横线模式则显示淡灰整字"><input id="refShow" type="checkbox"><span>临写格显示参照字</span></label>
+          <div class="field" id="refSizeRow">
+            <span>参照字大小 <b id="refSizeVal">30</b>%</span>
+            <input id="refSize" type="range" min="15" max="60" step="1">
+          </div>
+          <label class="field"><span>排列</span>
+            <select id="flow">
+              <option value="continuous">逐格连续</option>
+              <option value="perChar">每字一行</option>
+            </select>
+          </label>
+          <label class="check"><input id="skipPunct" type="checkbox"><span>忽略标点与空格</span></label>
+        </section>
+
+        <section class="group">
+          <h3>格子</h3>
+          <div class="grid-picker" id="gridPicker">
+            <button type="button" data-grid="hui" class="grid-opt">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="9.5" y="9.5" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+              <span>回字格</span>
+            </button>
+            <button type="button" data-grid="mi" class="grid-opt">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5"/><g stroke="currentColor" stroke-width="1" stroke-dasharray="2 1.8"><line x1="16" y1="3" x2="16" y2="29"/><line x1="3" y1="16" x2="29" y2="16"/><line x1="3" y1="3" x2="29" y2="29"/><line x1="29" y1="3" x2="3" y2="29"/></g></svg>
+              <span>米字格</span>
+            </button>
+            <button type="button" data-grid="tian" class="grid-opt">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5"/><g stroke="currentColor" stroke-width="1" stroke-dasharray="2 1.8"><line x1="16" y1="3" x2="16" y2="29"/><line x1="3" y1="16" x2="29" y2="16"/></g></svg>
+              <span>田字格</span>
+            </button>
+            <button type="button" data-grid="heng" class="grid-opt">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="currentColor" stroke-width="1.6"><line x1="3" y1="8" x2="29" y2="8"/><line x1="3" y1="16" x2="29" y2="16"/><line x1="3" y1="24" x2="29" y2="24"/></g></svg>
+              <span>横线</span>
+            </button>
+            <button type="button" data-grid="fang" class="grid-opt">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+              <span>方格</span>
+            </button>
+          </div>
+          <p class="hint" id="gridHint" hidden>横线模式按原文逐字排列、每行自动排满，不使用重复格。</p>
+          <div class="field" id="colsRow">
+            <span>每行 <b id="colsVal">10</b> 格</span>
+            <input id="cols" type="range" min="4" max="20" step="1">
+          </div>
+          <div class="field" id="rowsRow">
+            <span>每页 <b id="rowsVal">14</b> 行</span>
+            <input id="rows" type="range" min="4" max="24" step="1">
+          </div>
+          <div class="field" id="lineSpacingRow" hidden>
+            <span>行距 <b id="lineSpacingVal">14</b> mm</span>
+            <input id="lineSpacing" type="range" min="8" max="24" step="1">
+          </div>
+          <div class="field">
+            <span>字号占格 <b id="ratioVal">76</b>%</span>
+            <input id="ratio" type="range" min="50" max="98" step="1">
+          </div>
+          <div class="line-styles">
+            <div class="line-row" id="lineRowFrame">
+              <span>外框线</span>
+              <input id="frameColor" type="color" title="整块格子最外框的颜色">
+              <select id="frameWidth" title="外框线粗细（mm）">
+                <option value="0.3">细 0.30</option>
+                <option value="0.45">中 0.45</option>
+                <option value="0.6">粗 0.60</option>
+                <option value="0.8">特粗 0.80</option>
+              </select>
+            </div>
+            <div class="line-row">
+              <span>格子线</span>
+              <input id="gridColor" type="color" title="内部网格线颜色">
+              <select id="cellWidth" title="内部网格线粗细（mm）">
+                <option value="0.15">细 0.15</option>
+                <option value="0.22">中 0.22</option>
+                <option value="0.3">粗 0.30</option>
+                <option value="0.4">特粗 0.40</option>
+              </select>
+            </div>
+            <div class="line-row" id="lineRowAux">
+              <span>辅助线</span>
+              <input id="auxColor" type="color" title="田字格中线、米字格斜线、回字格内框的颜色">
+              <select id="auxWidth" title="辅助线粗细（mm）">
+                <option value="0.1">细 0.10</option>
+                <option value="0.16">中 0.16</option>
+                <option value="0.25">粗 0.25</option>
+                <option value="0.36">特粗 0.36</option>
+              </select>
+            </div>
+          </div>
+          <div class="colors">
+            <label class="color"><span>描红颜色</span><input id="inkColor" type="color"></label>
+            <label class="color"><span>参照字颜色</span><input id="refColor" type="color"></label>
+          </div>
+        </section>
+
+        <section class="group">
+          <h3>页面</h3>
+          <label class="field"><span>标题</span><input id="title" type="text" placeholder="留空则不显示"></label>
+          <label class="check"><input id="showTitle" type="checkbox"><span>显示标题</span></label>
+          <label class="check"><input id="titleFirstOnly" type="checkbox"><span>标题只在首页出现</span></label>
+          <label class="check"><input id="showNameLine" type="checkbox"><span>姓名 / 日期栏</span></label>
+          <label class="check"><input id="showPageNo" type="checkbox"><span>页脚页码</span></label>
+          <div class="field">
+            <span>页边距 <b id="marginVal">15</b> mm</span>
+            <input id="margin" type="range" min="8" max="28" step="1">
+          </div>
+          <div class="field">
+            <span>横向微调 <b id="offsetXVal">0</b>%</span>
+            <input id="offsetX" type="range" min="-15" max="15" step="1">
+          </div>
+          <div class="field">
+            <span>纵向微调 <b id="offsetYVal">0</b>%</span>
+            <input id="offsetY" type="range" min="-15" max="15" step="1">
+          </div>
+        </section>
+
+        <section class="group">
+          <h3>方案</h3>
+          <div class="row-btns">
+            <button id="btnSaveCfg" class="btn small">保存方案</button>
+            <label class="btn small">载入方案<input id="cfgFile" type="file" accept=".json" hidden></label>
+          </div>
+          <p class="hint">设置会自动保存在本机浏览器；方案文件可用于备份或分享。</p>
+        </section>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div id="modal" class="modal hidden">
+  <div class="modal-card">
+    <h3 id="modalTitle"></h3>
+    <div id="modalBody" class="modal-body"></div>
+    <div id="modalActions" class="modal-actions"></div>
+  </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+node_modules/
+.font-cache.json
+font-dirs.json
+custom-fonts/*
+!custom-fonts/.gitkeep
+build/
+dist/
