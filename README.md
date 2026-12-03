@@ -3,6 +3,8 @@
 调用**你本机字体库**的字帖生成器：选一种喜欢的字体，输入要练的字，选好格子，直接打印 A4 字帖。
 纯本地运行，零第三方依赖（只需要 Node.js），不联网、不上传任何文字或字体。
 
+项目地址：<https://github.com/Keeptg/moge-zitie>
+
 ![主界面](docs/screenshot.png)
 
 ## 功能
@@ -34,9 +36,13 @@
 
 ### 方式一：安装 .deb（Ubuntu / Debian / UOS / Deepin）
 
+从 [Releases](https://github.com/Keeptg/moge-zitie/releases/latest) 下载最新的 `moge-zitie_<版本>_all.deb`，然后：
+
 ```bash
-sudo apt install ./dist/moge-zitie_1.1.0_all.deb
+sudo apt install ./moge-zitie_1.1.0_all.deb
 ```
+
+如果已经克隆了源码，也可以直接安装本地构建的包：`sudo apt install ./dist/moge-zitie_1.1.0_all.deb`。
 
 安装后在应用菜单打开「墨格字帖」，或在终端运行：
 
@@ -53,7 +59,8 @@ moge-zitie
 Linux / macOS：
 
 ```bash
-cd Free-zt
+git clone https://github.com/Keeptg/moge-zitie.git
+cd moge-zitie
 ./start.sh
 ```
 
