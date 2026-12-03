@@ -69,16 +69,17 @@ function buildHead(state) {
     cursor += 14;
   }
   if (state.showNameLine) {
+    const nameSize = 5.2;
     name = {
-      y: cursor + 4.4,
-      size: 3.8,
+      y: cursor + 6,
+      size: nameSize,
       leftLabel: '姓名',
       rightLabel: '日期',
       leftX: margin,
-      rightX: PAPER.width - margin - 30,
-      lineLen: 30,
+      rightX: PAPER.width - margin - 38,
+      lineLen: 38,
     };
-    cursor += 8.2;
+    cursor += 11;
   }
   const contentTop = cursor + 2.6;
   return { margin, contentTop, title, titleRule, name };

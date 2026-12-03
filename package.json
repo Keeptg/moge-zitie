@@ -1,6 +1,6 @@
 {
   "name": "moge-zitie",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "private": true,
   "type": "module",
   "description": "墨格字帖 - 调用本地字体库的字帖生成器",

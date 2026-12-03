@@ -16,7 +16,7 @@ for (let i = 0; i < argv.length; i++) {
   if (argv[i] === '--open') openBrowser = true;
 }
 
-let VERSION = '1.1.1';
+let VERSION = '1.1.2';
 try {
   const meta = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   if (meta.version) VERSION = meta.version;

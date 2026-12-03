@@ -1,3 +1,9 @@
+moge-zitie (1.1.2) unstable; urgency=medium
+
+  * 放大字帖页眉「姓名 / 日期」栏的字号，并相应加长填写线。
+
+ -- Keeptg <lifei15@outlook.com>  Thu, 03 Dec 2026 11:00:00 +0800
+
 moge-zitie (1.1.1) unstable; urgency=medium
 
   * 修正 deb 维护者信息为 Keeptg <lifei15@outlook.com>。
