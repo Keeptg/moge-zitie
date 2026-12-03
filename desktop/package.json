@@ -1,0 +1,8 @@
+{
+  "name": "moge-zitie-desktop",
+  "productName": "墨格字帖",
+  "version": "1.1.2",
+  "private": true,
+  "main": "main.cjs",
+  "description": "墨格字帖桌面版"
+}

@@ -1,0 +1,9 @@
+#!/bin/sh
+# 墨格字帖桌面版启动器（由 moge-zitie-desktop .deb 安装）
+set -e
+
+DATA_DIR="${MOGE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/moge-zitie}"
+mkdir -p "$DATA_DIR"
+export MOGE_DATA_DIR="$DATA_DIR"
+
+exec /opt/moge-zitie-desktop/electron/electron --no-sandbox /opt/moge-zitie-desktop/desktop "$@"

@@ -659,6 +659,17 @@ function downloadBlob(blob, name) {
 
 function printSheet() {
   if (!currentDoc) return;
+  if (window.mogeDesktop && window.mogeDesktop.exportPdf) {
+    const title = String(state.title || '字帖').trim() || '字帖';
+    toast('正在生成 PDF…');
+    window.mogeDesktop.exportPdf(title).then((result) => {
+      if (result && result.ok) toast('已保存 PDF：' + result.path);
+      else if (result && result.error) toast('导出失败：' + result.error);
+    }).catch((err) => {
+      toast('导出失败：' + err.message);
+    });
+    return;
+  }
   toast('打印时请选择 A4、缩放 100%、边距「无」，并勾选「背景图形」');
   setTimeout(() => window.print(), 160);
 }
@@ -753,11 +764,14 @@ function resetAll() {
 }
 
 function showHelp() {
+  const isDesktop = Boolean(window.mogeDesktop && window.mogeDesktop.isDesktop);
   showModal('使用说明', '<p><b>一、选择字体</b><br>左侧会自动读取系统已安装字体（可按「中文」筛选、按名称搜索）。如果字体不在系统中，点击「上传字体」直接导入 .ttf / .otf / .ttc 文件，或用「添加字体目录」指向存放字体的文件夹。</p>' +
     '<p><b>二、输入内容</b><br>在右侧输入要练习的文字。标点与空格默认忽略，换行会另起一行。选择练习方式：整篇描红、描红+临写，或整篇临写。</p>' +
     '<p><b>三、选格子</b><br>回字格、米字格、田字格、横线、方格；可调每行字数、每页行数、字号占格。线条分三组独立调节：<b>外框线</b>（整块格子最外框）、<b>格子线</b>（内部网格）、<b>辅助线</b>（田字格十字、米字格斜线、回字格内框），颜色与粗细都可以分别设置。</p>' +
     '<p><b>四、描红与临写</b><br>整篇描红、描红+临写、整篇临写三种方式；勾选「临写格显示参照字」后，空白练习格里会出现浅色小字参照（横线模式为淡灰整字），参照字大小与颜色可调。</p>' +
-    '<p><b>五、打印</b><br>点击「打印 / PDF」，在系统打印窗口中选择 A4 纸张、缩放 100%、页边距「无」，并勾选「背景图形」，即得到与预览一致的矢量 PDF。</p>' +
+    (isDesktop
+      ? '<p><b>五、导出与打印</b><br>点击「导出 PDF」会直接保存 A4 矢量 PDF；也可以使用菜单「文件 → 打印…」调出系统打印对话框。</p>'
+      : '<p><b>五、打印</b><br>点击「打印 / PDF」，在系统打印窗口中选择 A4 纸张、缩放 100%、页边距「无」，并勾选「背景图形」，即得到与预览一致的矢量 PDF。</p>') +
     '<p><b>六、导出图片</b><br>「导出图片」会按所有页生成高清长图（页数较多时自动拆成多张），便于发送到手机或班级群。</p>' +
     '<p><b>小提示</b><br>设置自动保存在本机浏览器；「保存方案」可导出 JSON 备份，换电脑后「载入方案」即可还原。</p>', [
     { label: '知道了', primary: true, onClick: closeModal },
@@ -980,6 +994,10 @@ async function boot() {
   loadState();
   bindUI();
   syncControls();
+  if (window.mogeDesktop && window.mogeDesktop.isDesktop) {
+    $('btnPrint').textContent = '导出 PDF';
+    $('btnPrint').title = '保存 A4 矢量 PDF（打印可用菜单「文件 → 打印…」）';
+  }
   $('fontList').innerHTML = '<div class="font-more">正在扫描本地字体…</div>';
   await loadFontLibrary();
 }

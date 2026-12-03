@@ -32,11 +32,30 @@
 
 ## 快速开始
 
-需要 [Node.js](https://nodejs.org/) 18 或更高版本（只使用内置模块，无需 `npm install`）。
+网页版 / 源码运行需要 [Node.js](https://nodejs.org/) 18 或更高版本；独立桌面版自带 Electron 运行时，不需要另外安装 Node.js。
 
-### 方式一：安装 .deb（Ubuntu / Debian / UOS / Deepin）
+### 方式一：安装独立桌面版（推荐，独立窗口，不打开浏览器）
 
-从 [Releases](https://github.com/Keeptg/moge-zitie/releases/latest) 下载最新的 `moge-zitie_<版本>_all.deb`，然后：
+从 [Releases](https://github.com/Keeptg/moge-zitie/releases/latest) 下载 `moge-zitie-desktop_<版本>_amd64.deb`，或使用本地构建的包：
+
+```bash
+sudo apt install ./dist/moge-zitie-desktop_1.1.2_amd64.deb
+```
+
+安装后在应用菜单打开「墨格字帖（桌面版）」，或在终端运行：
+
+```bash
+moge-zitie-desktop
+```
+
+- 独立桌面窗口运行，不再依赖浏览器；安装包约 **91 MB**，安装后约占用 **280 MB**（内置 Electron 运行时）。
+- 界面里的「导出 PDF」按钮会直接保存 A4 矢量 PDF；菜单「文件 → 打印…」可以调出系统打印对话框。
+- 数据目录与网页版共用：`~/.local/share/moge-zitie/`。
+- 卸载：`sudo apt remove moge-zitie-desktop`。
+
+### 方式二：安装网页版 .deb（轻量，约 840 KB）
+
+从 Releases 下载 `moge-zitie_<版本>_all.deb`，然后：
 
 ```bash
 sudo apt install ./moge-zitie_1.1.2_all.deb
@@ -54,7 +73,7 @@ moge-zitie
 - 数据目录：`~/.local/share/moge-zitie/`（字体缓存、上传字体、自定义字体目录），卸载软件不会删除它，想重置直接删掉即可。
 - 卸载：`sudo apt remove moge-zitie`。
 
-### 方式二：源码运行
+### 方式三：源码运行
 
 Linux / macOS：
 
@@ -113,13 +132,23 @@ node server.mjs --port 9000
 
 在 Debian / Ubuntu 上（需要 `dpkg-deb`，系统自带）：
 
+网页版（轻量，依赖系统 Node.js）：
+
 ```bash
 bash packaging/build-deb.sh      # 或 npm run build:deb
 ```
 
-产物在 `dist/`：`moge-zitie_<版本>_all.deb` 与 `SHA256SUMS`。
-安装包会把程序装到 `/opt/moge-zitie`，启动器 `/usr/bin/moge-zitie`，桌面菜单项和图标装到 `/usr/share/`；
-版本号来自 `package.json`，维护者信息在 `packaging/build-deb.sh` 里修改。
+独立桌面版（Electron，自包含）：
+
+```bash
+bash packaging/build-desktop-deb.sh
+```
+
+桌面版构建需要一个 Electron Linux x64 运行时 zip：脚本会优先使用
+`~/.cache/electron/` 下的缓存（例如 `npm install electron@45.2.2` 会自动下载），
+也可以用 `ELECTRON_ZIP=/path/to/electron-v45.2.2-linux-x64.zip` 指定。
+产物：`dist/moge-zitie_<版本>_all.deb` / `dist/moge-zitie-desktop_<版本>_amd64.deb` 及各自的 `SHA256SUMS`。
+版本号来自 `package.json`，维护者信息在 `packaging/build-*.sh` 里修改。
 
 ## 目录结构
 
@@ -138,6 +167,7 @@ Free-zt/
 │   └── app.js            状态、交互、持久化、导出
 ├── custom-fonts/         上传的字体（自动创建）
 ├── font-dirs.json        自定义字体目录（自动生成）
+├── desktop/              Electron 桌面版主进程与 preload
 ├── packaging/            deb 打包：启动器、桌面项、图标、构建脚本
 ├── dist/                 打包产物（.deb、SHA256SUMS）
 └── docs/                 截图
