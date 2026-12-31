@@ -1,3 +1,5 @@
+import { buildManuscriptDoc } from './manuscript.js';
+
 export const PAPER = { width: 210, height: 297 };
 
 export const GRIDS = [
@@ -6,6 +8,7 @@ export const GRIDS = [
   { id: 'tian', label: '田字格', hint: '横竖中线，最常用' },
   { id: 'heng', label: '横线', hint: '横线练习纸' },
   { id: 'fang', label: '方格', hint: '空白方格' },
+  { id: 'gao', label: '书稿稿纸', hint: '24×24 条格稿纸，行间留白' },
 ];
 
 export const TRACE_STYLES = [
@@ -155,6 +158,7 @@ function linePositions(contentTop, contentBottom, spacing) {
 }
 
 export function buildDoc(state) {
+  if (state && state.template === 'manuscript') return buildManuscriptDoc(state);
   const head = buildHead(state);
   const margin = head.margin;
   const availW = PAPER.width - margin * 2;
@@ -345,6 +349,25 @@ export function gridSegments(page) {
     const x2 = round2(g.startX + g.width);
     for (const y of g.lines) {
       segs.push({ x1, y1: round2(y), x2, y2: round2(y), dash: false, kind: 'cell' });
+    }
+    return segs;
+  }
+  if (g.type === 'gao' || page.manuscript) {
+    // 书稿稿纸：每一行是独立的方格条带，行与行之间留白。
+    // 不画跨整页的外框，竖线只存在于各自行的格子高度内。
+    const cell = g.cell;
+    const pitch = g.pitch || (cell + (g.rowGap || 0));
+    for (let r = 0; r < g.rows; r++) {
+      const y = round2(g.startY + r * pitch);
+      for (let c = 0; c < g.cols; c++) {
+        const x = round2(g.startX + c * cell);
+        const x2 = round2(x + cell);
+        const y2 = round2(y + cell);
+        segs.push({ x1: x, y1: y, x2: x2, y2: y, dash: false, kind: 'cell' });
+        segs.push({ x1: x2, y1: y, x2: x2, y2: y2, dash: false, kind: 'cell' });
+        segs.push({ x1: x, y1: y2, x2: x2, y2: y2, dash: false, kind: 'cell' });
+        segs.push({ x1: x, y1: y, x2: x, y2: y2, dash: false, kind: 'cell' });
+      }
     }
     return segs;
   }

@@ -2,12 +2,14 @@ import { buildDoc, GRIDS, clamp, parseUnits } from './layout.js';
 import { pageSVG } from './render.js';
 import { exportPagesPng } from './export.js';
 import { fetchFonts, ensureFont, pinFont, findFont, stats as libStats, allFonts } from './fonts.js';
+import { parseManuscript } from './manuscript.js';
 
 const STORAGE_KEY = 'moge.zitie.v1';
 const FAV_KEY = 'moge.zitie.favs.v1';
 const DEFAULT_TEXT = '床前明月光，疑是地上霜。举头望明月，低头思故乡。';
 
 const DEFAULTS = {
+  template: 'copybook',
   text: DEFAULT_TEXT,
   title: '静夜思',
   showTitle: true,
@@ -15,6 +17,7 @@ const DEFAULTS = {
   showNameLine: true,
   showPageNo: true,
   fontId: '',
+  kaiFontId: '',
   mode: 'mixed',
   traceStyle: 'solid',
   repeat: 5,
@@ -54,6 +57,72 @@ let sampleObserver = null;
 let searchTimer = 0;
 let toastTimer = 0;
 let resizeTimer = 0;
+let copybookSnapshot = null;
+let manuscriptAutoFont = '';
+
+function manuscriptPreset() {
+  return {
+    template: 'manuscript',
+    grid: 'gao',
+    mode: 'trace',
+    traceStyle: 'solid',
+    repeat: 1,
+    traceCount: 1,
+    flow: 'continuous',
+    skipPunct: false,
+    cols: 24,
+    rows: 24,
+    ratio: 0.88,
+    margin: 15,
+    frameColor: '#6f6962',
+    frameWidth: 0.3,
+    gridColor: '#6f6962',
+    cellWidth: 0.22,
+    auxColor: '#6f6962',
+    auxWidth: 0.16,
+    inkColor: '#373431',
+    refShow: false,
+    refSize: 0.3,
+    refColor: '#b5aea2',
+    showTitle: false,
+    title: '',
+    titleFirstOnly: false,
+    showNameLine: false,
+    showPageNo: true,
+    offsetX: 0,
+    offsetY: 0,
+  };
+}
+
+function pickManuscriptFont() {
+  const preferred = fontListCache.find((f) => f.cjk && /maoken|猫啃|硬笔楷书/i.test(f.family + ' ' + f.fullName));
+  if (preferred) return preferred;
+  const kai = fontListCache.find((f) => f.cjk && /(kai|楷)/i.test(f.family + ' ' + f.fullName));
+  return kai || null;
+}
+
+function pickKaiFont() {
+  const candidates = fontListCache.filter((f) => f.cjk);
+  const exact = candidates.find((f) => /^(楷体|kaiti|kai ti)$/i.test(f.family.trim()));
+  if (exact) return exact;
+  const scored = candidates.map((f) => {
+    const name = f.family + ' ' + f.fullName;
+    let score = 0;
+    if (/楷体|楷體|kaiti|stkaiti/i.test(name)) score += 10;
+    if (/gb2312|gbk/i.test(f.subfamily + ' ' + f.fullName)) score += 2;
+    if (/maoken|硬笔|猫啃/i.test(name)) score -= 20;
+    if (f.id === state.fontId) score -= 5;
+    return { font: f, score };
+  }).filter((item) => item.score > 0).sort((a, b) => b.score - a.score);
+  return scored[0] ? scored[0].font : null;
+}
+
+function ensureKaiSelection() {
+  if (state.template !== 'manuscript') return;
+  if (state.kaiFontId && findFont(state.kaiFontId)) return;
+  const kai = pickKaiFont();
+  state.kaiFontId = kai ? kai.id : '';
+}
 
 function $(id) {
   return document.getElementById(id);
@@ -107,6 +176,8 @@ function normalizeColor(value, fallback) {
 }
 
 function sanitizeState() {
+  state.template = state.template === 'manuscript' ? 'manuscript' : 'copybook';
+  state.kaiFontId = typeof state.kaiFontId === 'string' ? state.kaiFontId : '';
   state.text = String(state.text || '');
   state.title = String(state.title || '');
   state.frameColor = normalizeColor(state.frameColor, '#b3402f');
@@ -144,12 +215,25 @@ function sanitizeState() {
   state.showPageNo = Boolean(state.showPageNo);
   state.skipPunct = Boolean(state.skipPunct);
   state.zoomAuto = Boolean(state.zoomAuto);
+  if (state.template === 'manuscript') {
+    state.grid = 'gao';
+    state.mode = 'trace';
+    state.traceStyle = 'solid';
+    state.cols = 24;
+    state.rows = 24;
+    state.refShow = false;
+    state.showTitle = false;
+    state.titleFirstOnly = false;
+    state.showNameLine = false;
+    state.skipPunct = false;
+  }
 }
 
 function saveState() {
   try {
     const payload = { ...state };
     delete payload.fontFamily;
+    delete payload.kaiFontFamily;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   } catch (err) {
     void err;
@@ -206,10 +290,21 @@ function syncLabels() {
   $('zoomVal').textContent = Math.round(state.zoom * 100) + '%';
   $('repeat').disabled = state.mode === 'copy';
   const isLine = state.grid === 'heng';
+  const manuscript = state.template === 'manuscript';
+  for (const btn of $('templatePicker').querySelectorAll('.template-opt')) {
+    btn.classList.toggle('active', btn.dataset.template === state.template);
+    btn.setAttribute('aria-pressed', btn.dataset.template === state.template ? 'true' : 'false');
+  }
+  $('copybookPractice').hidden = manuscript;
+  $('manuscriptNote').hidden = !manuscript;
+  $('inkColorLabel').textContent = manuscript ? '字迹颜色' : '描红颜色';
+  for (const el of document.querySelectorAll('.classic-only')) el.hidden = manuscript;
   $('repeatRow').hidden = state.mode === 'copy' || isLine;
   $('traceCountRow').hidden = state.mode !== 'mixed' || isLine;
   $('flow').parentElement.hidden = isLine;
-  $('gridHint').hidden = !isLine;
+  $('gridHint').hidden = !isLine || manuscript;
+  $('gridPicker').hidden = manuscript;
+  $('manuscriptGridNote').hidden = !manuscript;
   $('traceStyle').parentElement.hidden = state.mode === 'copy';
   $('refShow').checked = state.refShow;
   $('refShow').closest('.check').hidden = state.mode === 'trace';
@@ -217,11 +312,11 @@ function syncLabels() {
   $('refSizeVal').textContent = String(Math.round(state.refSize * 100));
   $('refSizeRow').hidden = !state.refShow || state.mode === 'trace' || isLine;
   $('traceCount').max = String(state.repeat);
-  $('colsRow').hidden = state.grid === 'heng';
-  $('rowsRow').hidden = state.grid === 'heng';
+  $('colsRow').hidden = state.grid === 'heng' || manuscript;
+  $('rowsRow').hidden = state.grid === 'heng' || manuscript;
   $('lineSpacingRow').hidden = state.grid !== 'heng';
-  $('lineRowFrame').hidden = isLine;
-  $('lineRowAux').hidden = isLine || state.grid === 'fang';
+  $('lineRowFrame').hidden = isLine || manuscript;
+  $('lineRowAux').hidden = isLine || state.grid === 'fang' || manuscript;
   const picker = $('gridPicker');
   for (const btn of picker.querySelectorAll('.grid-opt')) {
     btn.classList.toggle('active', btn.dataset.grid === state.grid);
@@ -262,6 +357,15 @@ async function render() {
     }
   }
   state.fontFamily = fam ? fam + ', serif' : 'serif';
+  let kaiFam = null;
+  if (state.template === 'manuscript' && state.kaiFontId) {
+    try {
+      kaiFam = await ensureFont(state.kaiFontId, true);
+    } catch (err) {
+      kaiFam = null;
+    }
+  }
+  state.kaiFontFamily = kaiFam ? kaiFam + ', serif' : '';
   const doc = buildDoc(state);
   if (token !== renderToken) return;
   currentDoc = doc;
@@ -275,16 +379,39 @@ async function render() {
 
 function updateMeta(doc) {
   const meta = doc.meta;
-  $('docMeta').textContent = '共 ' + meta.pageCount + ' 页 · ' + meta.charCount + ' 字';
-  $('pagesMeta').textContent = '共 ' + meta.pageCount + ' 页';
+  const countText = Number(meta.charCount).toLocaleString('zh-CN');
+  if (meta.template === 'manuscript') {
+    $('docMeta').textContent = '书稿字帖 · ' + meta.pageCount + ' 页 · ' + countText + ' 字';
+    $('pagesMeta').textContent = '成书 ' + meta.pageCount + ' 页';
+    $('cellMeta').textContent = '书稿稿纸 · ' + meta.cols + ' × ' + meta.rows + ' 格 · 每格 ' + meta.cellMm + ' mm';
+    $('charCount').textContent = countText + ' 字';
+    if (meta.markerCount) {
+      $('manuscriptStats').textContent = '已识别原稿 ' + meta.markerCount + ' 页 → 成书 ' + meta.pageCount + ' 页 · ' + countText + ' 字' +
+        (meta.ignoredPrefix ? ' · 已略去转写说明' : '');
+      $('textSourceHint').textContent = '已识别 ' + meta.markerCount + ' 个原稿页码';
+    } else {
+      $('manuscriptStats').textContent = '未检测到【第N页】标记，按每页 ' + meta.cols + '×' + meta.rows + ' 格自动分页 · ' + countText + ' 字。';
+      $('textSourceHint').textContent = '普通文字稿将自动分页';
+    }
+  } else {
+    $('docMeta').textContent = '共 ' + meta.pageCount + ' 页 · ' + meta.charCount + ' 字';
+    $('pagesMeta').textContent = '共 ' + meta.pageCount + ' 页';
+    $('manuscriptStats').textContent = '';
+    $('textSourceHint').textContent = '支持 TXT，可识别【第N页】';
+  }
   if (meta.isLine) {
     $('cellMeta').textContent = '行距 ' + meta.lineSpacing + ' mm · 字高约 ' + meta.cellMm + ' mm';
-  } else {
+  } else if (meta.template !== 'manuscript') {
     $('cellMeta').textContent = meta.cols + ' × ' + meta.rows + ' 格 · 格子 ' + meta.cellMm + ' mm';
   }
   $('warnBox').textContent = doc.warnings.join('    ');
   const font = findFont(state.fontId);
-  $('fontMeta').textContent = font ? '字体：' + font.family : '未选择字体';
+  if (meta.template === 'manuscript' && font) {
+    const kai = findFont(state.kaiFontId);
+    $('fontMeta').textContent = '汉字：' + font.family + (kai ? ' · 数字标点：' + kai.family : '');
+  } else {
+    $('fontMeta').textContent = font ? '字体：' + font.family : '未选择字体';
+  }
 }
 
 function applyZoom() {
@@ -311,7 +438,8 @@ async function loadFontLibrary() {
   try {
     const data = await fetchFonts();
     fontListCache = data.fonts;
-    if (!state.fontId || !findFont(state.fontId)) state.fontId = pickDefaultFont();
+    if (!state.fontId || !findFont(state.fontId)) state.fontId = pickFallbackFont();
+    ensureKaiSelection();
     pinFont(state.fontId);
     if (fontListCache.length && !fontListCache.some((f) => f.cjk) && fontFilter === 'cjk') {
       fontFilter = 'all';
@@ -338,7 +466,8 @@ async function refreshFonts() {
   try {
     const data = await fetchFonts();
     fontListCache = data.fonts;
-    if (!state.fontId || !findFont(state.fontId)) state.fontId = pickDefaultFont();
+    if (!state.fontId || !findFont(state.fontId)) state.fontId = pickFallbackFont();
+    ensureKaiSelection();
     pinFont(state.fontId);
     updateFontCounts();
     renderFontList();
@@ -364,6 +493,76 @@ function pickDefaultFont() {
   scored.sort((a, b) => b.score - a.score);
   if (scored.length) return scored[0].id;
   return fontListCache[0] ? fontListCache[0].id : '';
+}
+
+function pickFallbackFont() {
+  if (state.template === 'manuscript') {
+    const preferred = pickManuscriptFont();
+    if (preferred) return preferred.id;
+  }
+  return pickDefaultFont();
+}
+
+async function switchTemplate(template, options = {}) {
+  if (!['copybook', 'manuscript'].includes(template) || template === state.template) return;
+  if (state.template === 'copybook') copybookSnapshot = { ...state };
+  if (template === 'manuscript') {
+    Object.assign(state, manuscriptPreset());
+    const preferred = pickManuscriptFont();
+    if (preferred) {
+      state.fontId = preferred.id;
+      manuscriptAutoFont = preferred.id;
+      pinFont(preferred.id);
+    }
+    ensureKaiSelection();
+  } else {
+    const source = copybookSnapshot
+      ? { ...copybookSnapshot }
+      : { ...DEFAULTS, text: state.text, title: state.title, fontId: state.fontId };
+    const keepFontId = state.fontId && state.fontId !== manuscriptAutoFont ? state.fontId : source.fontId;
+    state = { ...source, template: 'copybook', text: state.text, fontId: keepFontId || source.fontId };
+    copybookSnapshot = null;
+  }
+  state.zoomAuto = true;
+  sanitizeState();
+  syncControls();
+  saveState();
+  renderFontList();
+  updateCurrentFont();
+  if (state.fontId) await ensureFont(state.fontId, true).catch(() => null);
+  await render();
+  if (state.zoomAuto) fitZoom();
+  if (!options.silent) {
+    toast(template === 'manuscript' ? '已切换到书稿稿纸，可直接导入 TXT 文字稿' : '已切换到常规字帖');
+  }
+}
+
+async function importTextFile(file) {
+  if (!file) return;
+  if (file.size > 12 * 1024 * 1024) {
+    toast('文字稿过大（上限 12 MB）');
+    return;
+  }
+  try {
+    const raw = String(await file.text()).replace(/^\uFEFF/, '');
+    const parsed = parseManuscript(raw);
+    state.text = raw;
+    if (parsed.hasMarkers && state.template !== 'manuscript') {
+      await switchTemplate('manuscript', { silent: true });
+      toast('已导入《' + file.name + '》：识别 ' + parsed.pages.length + ' 页原稿，已切换书稿稿纸');
+      return;
+    }
+    syncControls();
+    saveState();
+    await render();
+    if (parsed.hasMarkers) {
+      toast('已导入《' + file.name + '》：识别 ' + parsed.pages.length + ' 页原稿');
+    } else {
+      toast('已导入《' + file.name + '》：' + state.text.length.toLocaleString('zh-CN') + ' 字符');
+    }
+  } catch (err) {
+    toast('导入失败：' + err.message);
+  }
 }
 
 function updateFontCounts() {
@@ -700,6 +899,7 @@ function saveConfig() {
     favs,
   };
   delete payload.state.fontFamily;
+  delete payload.state.kaiFontFamily;
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   downloadBlob(blob, '字帖方案.json');
   toast('方案已下载');
@@ -724,7 +924,10 @@ function loadConfig(file) {
         void err;
       }
       sanitizeState();
-      if (!findFont(state.fontId)) state.fontId = pickDefaultFont();
+      if (!findFont(state.fontId)) state.fontId = pickFallbackFont();
+      ensureKaiSelection();
+      copybookSnapshot = null;
+      manuscriptAutoFont = '';
       pinFont(state.fontId);
       syncControls();
       saveState();
@@ -750,6 +953,8 @@ function resetAll() {
         state = { ...DEFAULTS };
         state.fontId = keepFont;
         state.zoomAuto = true;
+        copybookSnapshot = null;
+        manuscriptAutoFont = '';
         sanitizeState();
         syncControls();
         saveState();
@@ -765,7 +970,8 @@ function resetAll() {
 
 function showHelp() {
   const isDesktop = Boolean(window.mogeDesktop && window.mogeDesktop.isDesktop);
-  showModal('使用说明', '<p><b>一、选择字体</b><br>左侧会自动读取系统已安装字体（可按「中文」筛选、按名称搜索）。如果字体不在系统中，点击「上传字体」直接导入 .ttf / .otf / .ttc 文件，或用「添加字体目录」指向存放字体的文件夹。</p>' +
+  showModal('使用说明', '<p><b>书稿稿纸模板</b><br>在右侧顶部点击「书稿稿纸」，再点「导入文字稿」选择 TXT。若含「【第N页】」标记，会按原稿页码自动分页，每页排成 24×24 格，标题居中、段落缩进。标点各自占一格，只有“1.”这类数字序号合占一格；汉字自动用随附的「猫啃硬笔楷书」，数字和标点自动用本机「楷体」。标记前的整理说明不会排入。</p>' +
+    '<p><b>一、选择字体</b><br>左侧会自动读取系统已安装字体（可按「中文」筛选、按名称搜索）。如果字体不在系统中，点击「上传字体」直接导入 .ttf / .otf / .ttc 文件，或用「添加字体目录」指向存放字体的文件夹。</p>' +
     '<p><b>二、输入内容</b><br>在右侧输入要练习的文字。标点与空格默认忽略，换行会另起一行。选择练习方式：整篇描红、描红+临写，或整篇临写。</p>' +
     '<p><b>三、选格子</b><br>回字格、米字格、田字格、横线、方格；可调每行字数、每页行数、字号占格。线条分三组独立调节：<b>外框线</b>（整块格子最外框）、<b>格子线</b>（内部网格）、<b>辅助线</b>（田字格十字、米字格斜线、回字格内框），颜色与粗细都可以分别设置。</p>' +
     '<p><b>四、描红与临写</b><br>整篇描红、描红+临写、整篇临写三种方式；勾选「临写格显示参照字」后，空白练习格里会出现浅色小字参照（横线模式为淡灰整字），参照字大小与颜色可调。</p>' +
@@ -781,6 +987,16 @@ function showHelp() {
 /* ---------------- bindings ---------------- */
 
 function bindUI() {
+  $('templatePicker').addEventListener('click', (ev) => {
+    const btn = ev.target.closest('.template-opt');
+    if (!btn) return;
+    switchTemplate(btn.dataset.template).catch((err) => toast('切换失败：' + err.message));
+  });
+  $('textFile').addEventListener('change', (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    importTextFile(file);
+  });
   $('text').addEventListener('input', () => {
     state.text = $('text').value;
     $('charCount').textContent = countChars() + ' 字';
