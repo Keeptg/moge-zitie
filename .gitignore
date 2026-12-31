@@ -3,5 +3,7 @@ node_modules/
 font-dirs.json
 custom-fonts/*
 !custom-fonts/.gitkeep
+!custom-fonts/MaokenYingBiKaiShuJ-Regular.ttf
+!custom-fonts/MaokenYingBiKaiShuJ-OFL.txt
 build/
 dist/

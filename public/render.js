@@ -13,6 +13,11 @@ function familyOf(state) {
   return f || 'serif';
 }
 
+function kaiFamilyOf(state) {
+  const f = String(state.kaiFontFamily || '').replace(/[^a-zA-Z0-9_ ,-]/g, '');
+  return f || familyOf(state);
+}
+
 function safeColor(value, fallback) {
   const text = String(value || '').toLowerCase();
   if (text.length !== 7 || text.charAt(0) !== '#') return fallback;
@@ -52,6 +57,7 @@ function lineStyleOf(state, kind) {
 export function pageSVG(page, state) {
   const out = [];
   const fam = familyOf(state);
+  const kaiFam = kaiFamilyOf(state);
   const frameWidth = Number(state.frameWidth) || 0.45;
   const gcolor = gridColorOf(state);
   out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" width="210mm" height="297mm" class="sheet-svg">');
@@ -132,7 +138,8 @@ export function pageSVG(page, state) {
       }
       continue;
     }
-    const style = state.traceStyle || 'solid';
+    const style = cell.kind === 'ink' ? 'solid' : (state.traceStyle || 'solid');
+    const cellFam = cell.font === 'kai' ? kaiFam : fam;
     const anchor = 'middle';
     let paint = '';
     if (style === 'hollow') {
@@ -143,16 +150,19 @@ export function pageSVG(page, state) {
       paint = ' fill="' + inkOf(state) + '"';
     }
     out.push(
-      '<text x="' + round2(x) + '" y="' + round2(y) + '" font-family="' + fam + '" font-size="' + round2(size) +
+      '<text x="' + round2(x) + '" y="' + round2(y) + '" font-family="' + cellFam + '" font-size="' + round2(size) +
       '" text-anchor="' + anchor + '"' + base + paint + '>' + esc(cell.ch) + '</text>'
     );
   }
 
   if (page.pageNo) {
+    const label = page.pageNo.plain
+      ? esc(page.pageNo.text)
+      : '- ' + esc(page.pageNo.text) + ' -';
     out.push(
-      '<text x="' + page.pageNo.x + '" y="' + round2(page.pageNo.y) + '" font-family="' + fam +
-      '" font-size="' + page.pageNo.size + '" fill="#8c857b" text-anchor="middle" dominant-baseline="central">- ' +
-      esc(page.pageNo.text) + ' -</text>'
+      '<text x="' + page.pageNo.x + '" y="' + round2(page.pageNo.y) + '" font-family="' + (page.pageNo.font === 'kai' ? kaiFam : fam) +
+      '" font-size="' + page.pageNo.size + '" fill="' + safeColor(page.pageNo.color, '#8c857b') +
+      '" text-anchor="middle" dominant-baseline="central">' + label + '</text>'
     );
   }
 
@@ -165,6 +175,11 @@ function primaryFamily(state) {
   return fam.split(',')[0].trim();
 }
 
+function primaryKaiFamily(state) {
+  const clean = String(state.kaiFontFamily || '').replace(/[^a-zA-Z0-9_ ,-]/g, '');
+  return (clean || familyOf(state)).split(',')[0].trim();
+}
+
 export function drawPage(ctx, page, state, scale) {
   const frameWidth = Number(state.frameWidth) || 0.45;
   const gcolor = gridColorOf(state);
@@ -173,6 +188,7 @@ export function drawPage(ctx, page, state, scale) {
   ctx.fillRect(0, 0, PAPER.width * scale, PAPER.height * scale);
 
   const fam = '"' + primaryFamily(state) + '", serif';
+  const kaiFam = '"' + primaryKaiFamily(state) + '", "KaiTi", "STKaiti", serif';
 
   ctx.textAlign = 'center';
   if (page.title) {
@@ -254,7 +270,13 @@ export function drawPage(ctx, page, state, scale) {
       }
       continue;
     }
-    ctx.font = (cell.size * scale) + 'px ' + fam;
+    ctx.font = (cell.size * scale) + 'px ' + (cell.font === 'kai' ? kaiFam : fam);
+    if (cell.kind === 'ink') {
+      ctx.fillStyle = ink;
+      ctx.globalAlpha = 1;
+      ctx.fillText(cell.ch, cell.x * scale, cell.y * scale);
+      continue;
+    }
     if (style === 'hollow') {
       ctx.strokeStyle = ink;
       ctx.lineWidth = traceWidth(cell.size) * scale;
@@ -268,11 +290,12 @@ export function drawPage(ctx, page, state, scale) {
   }
 
   if (page.pageNo) {
-    ctx.fillStyle = '#8c857b';
+    ctx.fillStyle = page.pageNo.plain ? (page.pageNo.color || '#4b4742') : '#8c857b';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = (page.pageNo.size * scale) + 'px ' + fam;
-    ctx.fillText('- ' + page.pageNo.text + ' -', page.pageNo.x * scale, page.pageNo.y * scale);
+    ctx.font = (page.pageNo.size * scale) + 'px ' + (page.pageNo.font === 'kai' ? kaiFam : fam);
+    const label = page.pageNo.plain ? page.pageNo.text : '- ' + page.pageNo.text + ' -';
+    ctx.fillText(label, page.pageNo.x * scale, page.pageNo.y * scale);
   }
   ctx.restore();
 }

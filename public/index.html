@@ -79,6 +79,16 @@
         <button id="btnReset" class="link-btn">恢复默认</button>
       </div>
       <div class="pane-body">
+        <div class="template-picker" id="templatePicker" role="group" aria-label="字帖模板">
+          <button type="button" class="template-opt active" data-template="copybook">
+            <span class="template-glyph">描</span>
+            <span class="template-copy"><b>常规字帖</b><small>描红 · 临写 · 分格练习</small></span>
+          </button>
+          <button type="button" class="template-opt" data-template="manuscript">
+            <span class="template-glyph">稿</span>
+            <span class="template-copy"><b>书稿稿纸</b><small>24×24 条格 · 原稿分页</small></span>
+          </button>
+        </div>
         <section class="group">
           <h3>练习内容</h3>
           <textarea id="text" rows="4" placeholder="输入要练习的汉字、词语、诗词或课文…"></textarea>
@@ -86,40 +96,50 @@
             <span id="charCount" class="hint">0 字</span>
             <span class="hint">换行会另起一行</span>
           </div>
-          <label class="field"><span>练习方式</span>
-            <select id="mode">
-              <option value="trace">整篇描红</option>
-              <option value="mixed">描红 + 临写</option>
-              <option value="copy">整篇临写</option>
-            </select>
-          </label>
-          <div class="field" id="repeatRow">
-            <span>每字重复 <b id="repeatVal">4</b> 格</span>
-            <input id="repeat" type="range" min="1" max="12" step="1">
+          <div class="text-actions">
+            <label class="btn small">导入文字稿<input id="textFile" type="file" accept=".txt,.text,text/plain" hidden></label>
+            <span id="textSourceHint" class="hint">支持 TXT，可识别【第N页】</span>
           </div>
-          <div class="field" id="traceCountRow">
-            <span>其中描红 <b id="traceCountVal">2</b> 格</span>
-            <input id="traceCount" type="range" min="1" max="12" step="1">
+          <div id="copybookPractice">
+            <label class="field"><span>练习方式</span>
+              <select id="mode">
+                <option value="trace">整篇描红</option>
+                <option value="mixed">描红 + 临写</option>
+                <option value="copy">整篇临写</option>
+              </select>
+            </label>
+            <div class="field" id="repeatRow">
+              <span>每字重复 <b id="repeatVal">4</b> 格</span>
+              <input id="repeat" type="range" min="1" max="12" step="1">
+            </div>
+            <div class="field" id="traceCountRow">
+              <span>其中描红 <b id="traceCountVal">2</b> 格</span>
+              <input id="traceCount" type="range" min="1" max="12" step="1">
+            </div>
+            <label class="field"><span>描红样式</span>
+              <select id="traceStyle">
+                <option value="solid">实心红字</option>
+                <option value="hollow">空心描红</option>
+                <option value="soft">淡红描摹</option>
+              </select>
+            </label>
+            <label class="check" title="整篇临写或描红+临写时，在空白练习格中显示小字参照；横线模式则显示淡灰整字"><input id="refShow" type="checkbox"><span>临写格显示参照字</span></label>
+            <div class="field" id="refSizeRow">
+              <span>参照字大小 <b id="refSizeVal">30</b>%</span>
+              <input id="refSize" type="range" min="15" max="60" step="1">
+            </div>
+            <label class="field"><span>排列</span>
+              <select id="flow">
+                <option value="continuous">逐格连续</option>
+                <option value="perChar">每字一行</option>
+              </select>
+            </label>
+            <label class="check"><input id="skipPunct" type="checkbox"><span>忽略标点与空格</span></label>
           </div>
-          <label class="field"><span>描红样式</span>
-            <select id="traceStyle">
-              <option value="solid">实心红字</option>
-              <option value="hollow">空心描红</option>
-              <option value="soft">淡红描摹</option>
-            </select>
-          </label>
-          <label class="check" title="整篇临写或描红+临写时，在空白练习格中显示小字参照；横线模式则显示淡灰整字"><input id="refShow" type="checkbox"><span>临写格显示参照字</span></label>
-          <div class="field" id="refSizeRow">
-            <span>参照字大小 <b id="refSizeVal">30</b>%</span>
-            <input id="refSize" type="range" min="15" max="60" step="1">
+          <div id="manuscriptNote" class="template-note" hidden>
+            <p><b>整本书按原稿稿纸重排。</b>识别【第N页】自动分页；每页 24×24 格，标题居中、段落缩进。标点各自占一格（“1.”这类数字序号合占一格），汉字用硬笔楷书，数字和标点用楷体。首个页码标记前的整理说明不排入成书。</p>
+            <p id="manuscriptStats" class="note-stats"></p>
           </div>
-          <label class="field"><span>排列</span>
-            <select id="flow">
-              <option value="continuous">逐格连续</option>
-              <option value="perChar">每字一行</option>
-            </select>
-          </label>
-          <label class="check"><input id="skipPunct" type="checkbox"><span>忽略标点与空格</span></label>
         </section>
 
         <section class="group">
@@ -147,6 +167,7 @@
             </button>
           </div>
           <p class="hint" id="gridHint" hidden>横线模式按原文逐字排列、每行自动排满，不使用重复格。</p>
+          <p class="hint" id="manuscriptGridNote" hidden>书稿稿纸固定为 24 列 × 24 行条格，每行之间留白；用下方「格子线」调整格线颜色与粗细。</p>
           <div class="field" id="colsRow">
             <span>每行 <b id="colsVal">10</b> 格</span>
             <input id="cols" type="range" min="4" max="20" step="1">
@@ -196,17 +217,17 @@
             </div>
           </div>
           <div class="colors">
-            <label class="color"><span>描红颜色</span><input id="inkColor" type="color"></label>
-            <label class="color"><span>参照字颜色</span><input id="refColor" type="color"></label>
+            <label class="color"><span id="inkColorLabel">描红颜色</span><input id="inkColor" type="color"></label>
+            <label class="color classic-only"><span>参照字颜色</span><input id="refColor" type="color"></label>
           </div>
         </section>
 
         <section class="group">
           <h3>页面</h3>
-          <label class="field"><span>标题</span><input id="title" type="text" placeholder="留空则不显示"></label>
-          <label class="check"><input id="showTitle" type="checkbox"><span>显示标题</span></label>
-          <label class="check"><input id="titleFirstOnly" type="checkbox"><span>标题只在首页出现</span></label>
-          <label class="check"><input id="showNameLine" type="checkbox"><span>姓名 / 日期栏</span></label>
+          <label class="field classic-only"><span>标题</span><input id="title" type="text" placeholder="留空则不显示"></label>
+          <label class="check classic-only"><input id="showTitle" type="checkbox"><span>显示标题</span></label>
+          <label class="check classic-only"><input id="titleFirstOnly" type="checkbox"><span>标题只在首页出现</span></label>
+          <label class="check classic-only"><input id="showNameLine" type="checkbox"><span>姓名 / 日期栏</span></label>
           <label class="check"><input id="showPageNo" type="checkbox"><span>页脚页码</span></label>
           <div class="field">
             <span>页边距 <b id="marginVal">15</b> mm</span>
